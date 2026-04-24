@@ -1,0 +1,11 @@
+server:
+  port: 8082
+agentscope:
+  a2a:
+    server:
+      enabled: true
+    card:
+      name: RouteMakingAgent
+      description: 擅长处理自驾游路线制定
+  nacos:
+    server-addr: 127.0.0.1:8848
