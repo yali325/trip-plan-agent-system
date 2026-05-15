@@ -1,18 +1,8 @@
 package utils;
 
-import com.alibaba.nacos.api.PropertyKeyConst;
-import com.alibaba.nacos.api.ai.AiFactory;
-import com.alibaba.nacos.api.ai.AiService;
-import com.alibaba.nacos.api.exception.NacosException;
+public final class NacosUtils {
+    public static final String DEFAULT_SERVER_ADDR = "127.0.0.1:8848";
 
-import java.util.Properties;
-
-public class NacosUtils {
-    public static AiService getNacosClient() throws NacosException {
-        // 设置 Nacos 地址
-        Properties properties = new Properties();
-        properties.put(PropertyKeyConst.SERVER_ADDR, "localhost:8848");
-        // 创建 Nacos Client
-        return AiFactory.createAiService(properties);
+    private NacosUtils() {
     }
 }

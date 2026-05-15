@@ -1,49 +1,53 @@
 package utils;
 
-import io.agentscope.core.ReActAgent;
-import io.agentscope.core.agent.AgentBase;
-import io.agentscope.core.agent.Event;
-import io.agentscope.core.message.Msg;
-import io.agentscope.core.message.MsgRole;
-import io.agentscope.core.message.TextBlock;
-import io.agentscope.core.model.DashScopeChatModel;
-import reactor.core.publisher.Flux;
+import com.alibaba.cloud.ai.graph.agent.Builder;
+import com.alibaba.cloud.ai.graph.agent.ReactAgent;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.tool.ToolCallbackProvider;
 
-import java.util.List;
+import java.util.Collection;
 
-
-/**
- * ReActAgetn 工具类
- */
-public class AgentUtils {
-    /**
-     * 创建ReActAgent的构造器
-     * @param name
-     * @param description
-     * @return
-     */
-    public static ReActAgent.Builder getReActAgentBuilder(String name, String description) {
-        return ReActAgent.builder()
-                .name(name)
-                .description(description)
-                .model(DashScopeChatModel.builder()
-                        .apiKey(System.getenv("aliApi-key"))
-                        .modelName("qwen3-max")
-                        .stream(true)
-                        .build());
+public final class AgentUtils {
+    private AgentUtils() {
     }
 
-    public static Flux<Event> streamResponse(AgentBase agent, String prompt){
-        return agent.stream(
-                Msg.builder()
-                        //消息角色
-                        .role(MsgRole.USER)
-                        .content(List.of(
-                                TextBlock.builder()
-                                        .text(prompt)
-                                        .build()
-                        ))
-                        .build()
-        );
+    /**
+     * 创建agent模板
+     * @param name
+     * @param description
+     * @param chatModel
+     * @return
+     */
+    public static Builder reactAgentBuilder(String name, String description, ChatModel chatModel) {
+        return ReactAgent.builder()
+                .name(name)
+                .description(description)
+                .model(chatModel)
+                .enableLogging(true);
+    }
+
+    public static Builder withToolCallbackProviders(Builder builder,
+                                                    Collection<ToolCallbackProvider> providers) {
+        if (providers == null || providers.isEmpty()) {
+            return builder;
+        }
+        return builder.toolCallbackProviders(providers.toArray(ToolCallbackProvider[]::new));
+    }
+
+    /**
+     * 返回agent的响应值
+     * @param agent
+     * @param prompt
+     * @return
+     */
+    public static String callText(ReactAgent agent, String prompt) {
+        try {
+            AssistantMessage response = agent.call(prompt);
+            return response.getText();
+        }
+        catch (Exception ex) {
+            throw new IllegalStateException("Agent execution failed: " + agent.name(), ex);
+        }
     }
 }

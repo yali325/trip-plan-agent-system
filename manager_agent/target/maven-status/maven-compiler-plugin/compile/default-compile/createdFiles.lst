@@ -1,0 +1,6 @@
+managerAgent\tool\RemoteAgentTool.class
+managerAgent\hook\PlanHook.class
+managerAgent\ManagerAgentApplication.class
+managerAgent\plan\TripPlan.class
+managerAgent\controller\ManagerAgentController.class
+managerAgent\agents\ManagerAgent.class

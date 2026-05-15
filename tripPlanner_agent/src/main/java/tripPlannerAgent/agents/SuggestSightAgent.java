@@ -1,46 +1,36 @@
 package tripPlannerAgent.agents;
 
-import io.agentscope.core.ReActAgent;
-import io.agentscope.core.skill.AgentSkill;
-import io.agentscope.core.skill.SkillBox;
-import io.agentscope.core.skill.util.JarSkillRepositoryAdapter;
-import io.agentscope.core.tool.Toolkit;
+import com.alibaba.cloud.ai.graph.agent.ReactAgent;
+import com.alibaba.cloud.ai.graph.agent.hook.skills.SkillsAgentHook;
+import com.alibaba.cloud.ai.graph.skills.registry.classpath.ClasspathSkillRegistry;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.stereotype.Component;
 import tripPlannerAgent.tool.Calculate;
 import utils.AgentUtils;
 
-import java.io.IOException;
-
+@Component
 public class SuggestSightAgent {
-    //创建景点推荐Agent
-    public ReActAgent getSuggestSightAgent() {
-        Toolkit toolkit = new Toolkit();
-        //构建skill，将工具包和skill结合
-        SkillBox skillBox = new SkillBox();
+    private static final String INSTRUCTION = """
+            你是景点推荐子 Agent，擅长在有限预算内规划精彩、可执行的旅行体验。
+            需要时先读取 Suggest-Sights 技能，再结合目的地、时间、预算、季节和用户偏好推荐景点、美食和住宿区域。
+            """;
 
-        //以文件形式读取skill.md
-        JarSkillRepositoryAdapter repo = null;
+    public ReactAgent create(ChatModel chatModel) {
+        ClasspathSkillRegistry skillRegistry = ClasspathSkillRegistry.builder()
+                .classpathPath("skills")
+                .autoLoad(true)
+                .build();
 
-        try{
-            repo = new JarSkillRepositoryAdapter(
-                    "skills"
-            );
-        }catch (IOException e){
-            e.printStackTrace();
-        }
-        //景点推荐技能
-        AgentSkill suggestSightSkill = repo.getSkill("Suggest-Sights");
-        skillBox.registerSkill(suggestSightSkill);
-        //注册工具
-        skillBox.registration().tool(new Calculate());
+        SkillsAgentHook skillsHook = SkillsAgentHook.builder()
+                .skillRegistry(skillRegistry)
+                .autoReload(false)
+                .build();
 
-        ReActAgent.Builder builder = AgentUtils.getReActAgentBuilder(
-                        "SuggestSightAgent",
-                        "擅长景点推荐"
-                )
-                //挂载工具包
-                .toolkit(toolkit)
-                //挂载Skills
-                .skillBox(skillBox);
-        return builder.build();
+        return AgentUtils.reactAgentBuilder("SuggestSightAgent", "擅长景点推荐", chatModel)
+                .instruction(INSTRUCTION)
+                .hooks(skillsHook)
+                .methodTools(new Calculate())
+                .outputKey("output")
+                .build();
     }
 }

@@ -1,2 +1,20 @@
 server:
   port: 8081
+
+spring:
+  ai:
+    dashscope:
+      api-key: ${aliApi-key}
+      chat:
+        options:
+          model: qwen-plus
+    alibaba:
+      a2a:
+        nacos:
+          server-addr: 127.0.0.1:8848
+          username: nacos
+          password: nacos
+          discovery:
+            enabled: true
+          registry:
+            enabled: false

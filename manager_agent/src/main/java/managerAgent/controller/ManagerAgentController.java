@@ -2,7 +2,6 @@ package managerAgent.controller;
 
 import data.PromptSchema;
 import data.ResponseSchema;
-import io.agentscope.core.ReActAgent;
 import jakarta.annotation.Resource;
 import managerAgent.agents.ManagerAgent;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,8 +18,6 @@ public class ManagerAgentController {
             produces = "application/json;charset=UTF-8",
             method = RequestMethod.POST)
     public ResponseSchema tripPlan(@RequestBody PromptSchema input){
-        ReActAgent agent = managerAgent.getAgent();
-        ResponseSchema response = managerAgent.run(input.getPrompt());
-        return response;
+        return managerAgent.run(input.getPrompt());
     }
 }

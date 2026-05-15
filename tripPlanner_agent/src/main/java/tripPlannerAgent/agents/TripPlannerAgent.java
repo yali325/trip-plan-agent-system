@@ -1,42 +1,36 @@
 package tripPlannerAgent.agents;
 
-import io.agentscope.core.ReActAgent;
-import io.agentscope.core.a2a.server.AgentScopeA2aServer;
-import io.agentscope.core.a2a.server.card.ConfigurableAgentCard;
-import io.agentscope.core.skill.SkillBox;
-import io.agentscope.core.tool.Toolkit;
+import com.alibaba.cloud.ai.graph.agent.AgentTool;
+import com.alibaba.cloud.ai.graph.agent.ReactAgent;
+import com.alibaba.cloud.ai.graph.agent.hook.modelcalllimit.ModelCallLimitHook;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
+import tripPlannerAgent.tool.Calculate;
 import utils.AgentUtils;
 
 @Component
 public class TripPlannerAgent {
+    private static final String INSTRUCTION = """
+            你是行程规划 Agent，擅长把旅行需求拆成每日行程、景点顺序、餐饮、住宿、预算和天气注意事项。
+            景点推荐、特色美食和住宿区域建议优先调用 SuggestSightAgent 子 Agent。
+            输出中文结果，结构清晰，包含每日安排、推荐理由、预算提示和注意事项。
+            """;
 
-    @Bean
-    public ReActAgent getTripPlannerAgent() {
-        Toolkit toolkit = new Toolkit();
+    @Bean(name = "TripPlannerAgent")
+    public ReactAgent getTripPlannerAgent(ChatModel chatModel, SuggestSightAgent suggestSightAgent) {
+        ReactAgent sightAgent = suggestSightAgent.create(chatModel);
 
-        SuggestSightAgent suggestSightAgent = new SuggestSightAgent();
-
-        //将子agent放入工具包
-        toolkit.registration().subAgent(
-                () -> suggestSightAgent.getSuggestSightAgent()
-        ).apply();
-
-        ReActAgent.Builder builder =  AgentUtils.getReActAgentBuilder(
-                "TripPlannerAgent",
-                "擅长处理景点行程规划"
-        );
-        return builder.build();
-
-        /*ConfigurableAgentCard agentCard = new ConfigurableAgentCard.Builder()
-                .name("TripPlannerAgent")
-                .description("行程规划Agent")
-                        .build();
-
-        // 将agent手动写入agentscope自带的注册中心
-        AgentScopeA2aServer.builder(builder)
-                .agentCard(agentCard)
-                .build();*/
+        return AgentUtils.reactAgentBuilder(
+                        "TripPlannerAgent",
+                        "擅长处理景点行程规划",
+                        chatModel
+                )
+                .instruction(INSTRUCTION)
+                .tools(AgentTool.create(sightAgent))
+                .methodTools(new Calculate())
+                .hooks(ModelCallLimitHook.builder().runLimit(8).build())
+                .outputKey("output")
+                .build();
     }
 }

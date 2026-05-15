@@ -1,11 +1,29 @@
-agentscope:
-  a2a:
-    server:
-      enabled: true
-      card:
-        name: TripPlannerAgent
-        description: 擅长处理景点行程规划
-  nacos:
-    server-addr: 127.0.0.1:8848
 server:
   port: 8085
+
+spring:
+  ai:
+    dashscope:
+      api-key: ${aliApi-key}
+      chat:
+        options:
+          model: qwen-plus
+    alibaba:
+      a2a:
+        nacos:
+          server-addr: 127.0.0.1:8848
+          username: nacos
+          password: nacos
+          discovery:
+            enabled: false
+          registry:
+            enabled: true
+        server:
+          version: 1.0.0
+          card:
+            name: TripPlannerAgent
+            description: Trip planning agent
+            provider:
+              name: AITripPlan
+              organization: yali
+              url: http://127.0.0.1:8085

@@ -1,55 +1,64 @@
 package managerAgent.tool;
 
-import com.alibaba.nacos.api.exception.NacosException;
-import io.agentscope.core.a2a.agent.A2aAgent;
-import io.agentscope.core.nacos.a2a.discovery.NacosAgentCardResolver;
-import io.agentscope.core.tool.Tool;
+import com.alibaba.cloud.ai.graph.OverAllState;
+import com.alibaba.cloud.ai.graph.agent.a2a.A2aRemoteAgent;
+import com.alibaba.cloud.ai.graph.agent.a2a.AgentCardProvider;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import utils.NacosUtils;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
 
-/**
- * 将远程智能体封装为工具
- */
+import java.util.Optional;
+
 @Slf4j
+@Component
 public class RemoteAgentTool {
-    /**
-     * 基于A2A协议获取路线制定Agent
-     */
-    @Tool(description = "从Nacos注册中心获取路线制定智能体")
-    public void callRouteMakingAgent() throws NacosException {
-        // 创建 A2A Agent
-        log.info("============");
-        log.info("工具方法：路线制定智能体...正在调用中");
-        log.info("============");
-        A2aAgent agent = A2aAgent.builder()
-                .name("RouteMakingAgent")
-                .agentCardResolver(new NacosAgentCardResolver(NacosUtils.getNacosClient()))
-                .build();
-
-        log.info("============");
-        log.info("获取到的远程Agent描述："+agent.getDescription());
-        log.info("============");
-
-        //远程Agent运行
-        agent.call().block();
+    private final AgentCardProvider agentCardProvider;
+    public RemoteAgentTool(
+            @Qualifier("nacosAgentCardProvider") AgentCardProvider agentCardProvider
+    ) {
+        this.agentCardProvider = agentCardProvider;
     }
 
-    /**
-     * 基于A2A协议获取行程规划Agent
-     */
-    @Tool(description = "从Nacos注册中心获取行程规划智能体")
-    public void callTripPlannerAgent() throws NacosException {
-        // 创建 A2A Agent
-        A2aAgent agent = A2aAgent.builder()
-                .name("TripPlannerAgent")
-                .agentCardResolver(new NacosAgentCardResolver(NacosUtils.getNacosClient()))
-                .build();
+    @Tool(description = "从 Nacos 注册中心发现并调用路线制定智能体，适合处理自驾路线、交通路径、地图距离、路线安排等任务")
+    public String callRouteMakingAgent(@ToolParam(description = "需要路线制定智能体处理的具体子任务") String task) {
+        return callRemoteAgent(
+                "RouteMakingAgent",
+                "擅长处理自驾游路线制定、地图距离和交通路径的远程 Agent",
+                task
+        );
+    }
 
-        log.info("============");
-        log.info("获取到的远程Agent描述："+agent.getDescription());
-        log.info("============");
+    @Tool(description = "从 Nacos 注册中心发现并调用行程规划智能体，适合处理景点、餐饮、住宿、预算和每日行程安排")
+    public String callTripPlannerAgent(@ToolParam(description = "需要行程规划智能体处理的具体子任务") String task) {
+        return callRemoteAgent(
+                "TripPlannerAgent",
+                "擅长处理景点行程规划、住宿餐饮和预算建议的远程 Agent",
+                task
+        );
+    }
 
-        //远程Agent运行
-        agent.call().block();
+    private String callRemoteAgent(String name, String description, String task) {
+        try {
+            log.info("Calling remote agent {} with task: {}", name, task);
+            A2aRemoteAgent remoteAgent = A2aRemoteAgent.builder()
+                    .name(name)
+                    .description(description)
+                    .agentCardProvider(agentCardProvider)
+                    .outputKey("output")
+                    .build();
+
+            Optional<OverAllState> result = remoteAgent.invoke(task);
+            return result
+                    .flatMap(state -> state.value("output"))
+                    .map(Object::toString)
+                    .orElse("远程 Agent 未返回有效结果: " + name);
+        }
+        catch (Exception ex) {
+            log.error("Failed to call remote agent {}", name, ex);
+            return "调用远程 Agent 失败: " + name + "，原因: " + ex.getMessage();
+        }
     }
 }

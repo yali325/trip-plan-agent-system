@@ -1,67 +1,33 @@
 package managerAgent.hook;
 
-import io.agentscope.core.agent.user.UserAgent;
-import io.agentscope.core.hook.*;
-import io.agentscope.core.plan.PlanNotebook;
-import io.agentscope.core.plan.model.Plan;
+import com.alibaba.cloud.ai.graph.OverAllState;
+import com.alibaba.cloud.ai.graph.RunnableConfig;
+import com.alibaba.cloud.ai.graph.agent.hook.AgentHook;
+import com.alibaba.cloud.ai.graph.agent.hook.HookPosition;
+import com.alibaba.cloud.ai.graph.agent.hook.HookPositions;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
-/**
- * 计划拦截器
- */
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
 @Slf4j
-public class  PlanHook implements Hook {
-
-    //监听用户输入
-    private final UserAgent user;
-    //计划步骤
-    private final PlanNotebook plan;
-
-    public PlanHook(PlanNotebook planNotebook) {
-        this.user = UserAgent.builder()
-                .name("User")
-                .build();
-
-        this.plan = planNotebook;
-
+@HookPositions({HookPosition.BEFORE_AGENT, HookPosition.AFTER_AGENT})
+public class PlanHook extends AgentHook {
+    @Override
+    public String getName() {
+        return "trip-plan-logging";
     }
 
     @Override
-    public <T extends HookEvent> Mono<T> onEvent(T event) {
-        //匹配不同的事件
-        switch (event) {
-            //用户输入事件
-            case PreReasoningEvent e -> {
-                String reason = e.getInputMessages().get(0).getTextContent();
-                log.info("#### 用户的Prompt：#######" );
-                log.info(reason);
-            }
-            //推理思考事件
-            case PostReasoningEvent e -> {
+    public CompletableFuture<Map<String, Object>> beforeAgent(OverAllState state, RunnableConfig config) {
+        log.info("#### ManagerAgent received trip planning task ####");
+        log.info("{}", state.data());
+        return CompletableFuture.completedFuture(Map.of());
+    }
 
-                String reason = e.getReasoningMessage().getTextContent();
-                log.info("#### 思考过程：#######" );
-                log.info(reason);
-
-//                Plan currentPlan = plan.getCurrentPlan();
-//                if(currentPlan != null) {
-//                    System.out.println("请输入修改意见：");
-//                    user.call().block();
-//                }
-            }
-            //调用工具事件
-            case PostActingEvent e -> {
-
-                String toolName = e.getToolUse().getName();
-                log.info("##### 调用工具："+toolName);
-            }
-
-            default -> {
-                // 其他事件忽略
-            }
-        }
-        // 返回原事件
-        return Mono.just(event);
+    @Override
+    public CompletableFuture<Map<String, Object>> afterAgent(OverAllState state, RunnableConfig config) {
+        log.info("#### ManagerAgent finished trip planning task ####");
+        return CompletableFuture.completedFuture(Map.of());
     }
 }
